@@ -1,0 +1,6 @@
+.env
+.env.*
+*.pem
+node_modules/
+_site/
+snapshot.json
