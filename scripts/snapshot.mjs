@@ -1,0 +1,2 @@
+import {writeFile} from 'node:fs/promises';import {scan} from '../assets/data.mjs';import {defaults} from '../assets/engine.mjs';
+try{let data=await scan({...defaults,limit:12},{onProgress:(a,b)=>console.log(a+'/'+b)});if(!data.results.length)throw Error('No analysed contracts');await writeFile(new URL('../snapshot.json',import.meta.url),JSON.stringify(data));console.log('Historical snapshot generated; browser never permits paper entry from this file.')}catch(e){console.error(e.message);process.exitCode=1}
