@@ -1,4 +1,4 @@
-import test from 'node:test';import assert from 'node:assert/strict';import {normalize,quote,evaluate,defaults,paperOpen,paperMark,paperExit,TF} from '../assets/v4.2/engine.mjs';
+import test from 'node:test';import assert from 'node:assert/strict';import {normalize,quote,evaluate,defaults,paperOpen,paperMark,paperExit,TF} from '../assets/v4.3/engine.mjs';
 const now=1800000000;
 const sample=(tf,d=1)=>Array.from({length:100},(_,i)=>{let t=Math.floor(now/TF[tf])*TF[tf]-(100-i)*TF[tf],c=100+d*i*.1;return {t,o:c-d*.07,h:c+.16,l:c-.16,c,v:100+(i===99?80:0)}});
 test('normalization excludes open candles, duplicates and malformed data',()=>{let raw=[{time:now-60,open:10,high:11,low:9,close:10,volume:1},{time:now,open:10,high:11,low:9,close:10,volume:1},{time:now-120,open:10,high:5,low:9,close:10,volume:1}];assert.equal(normalize(raw,'1m',now).length,1)});
