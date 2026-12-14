@@ -1,7 +1,7 @@
 import {pathToFileURL} from 'node:url';
 import {readFile,writeFile,mkdir,appendFile} from 'node:fs/promises';
-import {defaults} from '../assets/v4.2/engine.mjs';
-import {scan} from '../assets/v4.2/data.mjs';
+import {defaults} from '../assets/v4.3/engine.mjs';
+import {scan} from '../assets/v4.3/data.mjs';
 export function alertKey(s){return `${s.symbol}:${s.side}:${s.triggerAt}`;}
 export function eligibleAlert(s,now=Date.now()/1000){return ['LONG','SHORT'].includes(s.status)&&s.status===s.side&&Number.isFinite(s.triggerAt)&&Number.isFinite(s.expires)&&s.expires>now+5&&s.at<=now+5&&now-s.at<60&&[s.entry,s.stop,s.target,s.rr].every(Number.isFinite)&&s.blocks?.length===0;}
 export function alertText(s){return `V4 RESEARCH SIGNAL | ${s.side} ${s.symbol}\nStrategy: ${s.strategy}\nQuality: ${s.score}/100 (not win probability)\nEntry: ${s.entry}\nSL: ${s.stop}\nTP: ${s.target}\nNet estimated R/R: ${s.rr.toFixed(2)}\nEvaluated: ${new Date(s.at*1000).toISOString()}\nExpires: ${new Date(s.expires*1000).toISOString()}\nScheduled REST scan; no live order-flow confirmation. Recheck in dashboard; paper research only.`;}
