@@ -1,4 +1,4 @@
-import test from 'node:test';import assert from 'node:assert/strict';import {defaults,TF,STRATEGIES,evaluate} from '../assets/engine.mjs';import {historicalEntry,historicalExit,metrics,replaySeries} from '../assets/replay.mjs';
+import test from 'node:test';import assert from 'node:assert/strict';import {defaults,TF,STRATEGIES,evaluate} from '../assets/v4.2/engine.mjs';import {historicalEntry,historicalExit,metrics,replaySeries} from '../assets/v4.2/replay.mjs';
 const s={symbol:'BTCUSD',side:'LONG',entry:100.025,stop:99,target:103,strategy:'Trend pullback'},cfg={...defaults,capital:1000,risk:2};
 test('historical entry never exceeds unleveraged capital',()=>{let p=historicalEntry(s,{o:100,t:1800000000},cfg,1000,.05);assert.ok(p);assert.ok(p.qty*p.entry<=1000+1e-8)});
 test('next open outside entry tolerance is rejected',()=>assert.equal(historicalEntry(s,{o:100.8,t:1800000000},cfg,1000,.05),null));
