@@ -1,0 +1,43 @@
+name: V4 Telegram research alerts
+on:
+  schedule:
+    - cron: '2-59/5 * * * *'
+  workflow_dispatch:
+    inputs:
+      test_only:
+        description: Send a test message instead of scanning
+        type: boolean
+        default: true
+permissions:
+  contents: read
+concurrency:
+  group: telegram-research-alerts
+  cancel-in-progress: false
+jobs:
+  alerts:
+    if: github.event_name == 'workflow_dispatch' || vars.TELEGRAM_ALERTS_ENABLED == 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 4
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - uses: actions/cache/restore@v4
+        with:
+          path: .alert-state
+          key: telegram-v4-${{ github.run_id }}-${{ github.run_attempt }}
+          restore-keys: telegram-v4-
+      - name: Scan / notify
+        id: notify
+        env:
+          TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
+          TELEGRAM_CHAT_ID: ${{ secrets.TELEGRAM_CHAT_ID }}
+          TEST_ONLY: ${{ github.event_name == 'workflow_dispatch' && inputs.test_only }}
+          EVENT_PAUSE: ${{ vars.TELEGRAM_EVENT_PAUSE }}
+        run: node scripts/telegram.mjs
+      - uses: actions/cache/save@v4
+        if: always() && steps.notify.outputs.changed == 'true'
+        with:
+          path: .alert-state
+          key: telegram-v4-${{ github.run_id }}-${{ github.run_attempt }}
