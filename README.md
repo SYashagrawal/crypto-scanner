@@ -1,3 +1,7 @@
+# V4.1 — Read [README-V4.1.md](README-V4.1.md) first
+
+This is the complete recovery repository. Older V2 documentation below is historical; the V4 guide is UPDATE-V4.md. For current file locations use assets/v4.1/.
+
 # Market Intelligence Terminal — GitHub Edition V2.0
 
 Complete static application for Delta Exchange India perpetual futures research. No external hosting, subscriptions, API keys, or real order execution. The browser runs the scanner; GitHub serves the dashboard and can generate historical snapshots and official headlines. No strategy is represented as profitable or validated for real money.
