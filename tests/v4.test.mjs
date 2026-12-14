@@ -1,6 +1,6 @@
 import test from 'node:test';import assert from 'node:assert/strict';
-import {qualityScore,observe,invalidated,defaults,TF,evaluate} from '../assets/v4.2/engine.mjs';
-import {historicalExit,replaySeries} from '../assets/v4.2/replay.mjs';
+import {qualityScore,observe,invalidated,defaults,TF,evaluate} from '../assets/v4.3/engine.mjs';
+import {historicalExit,replaySeries} from '../assets/v4.3/replay.mjs';
 import {alertKey,eligibleAlert,sendMessage} from '../scripts/telegram.mjs';
 test('graded score rewards quality continuously and clamps invalid values',()=>{assert.equal(qualityScore([['a',.25,60],['b',.75,40]]).score,45);assert.equal(qualityScore([['a',2,60],['b',NaN,40]]).score,60)});
 test('invalidation requires two consecutive fully post-entry closes',()=>{let p={side:'LONG',invalidation:99.5,opened:120};assert.equal(invalidated(p,[{t:60,c:99},{t:120,c:99}]),false);assert.equal(invalidated(p,[{t:120,c:99},{t:240,c:99}]),false);assert.equal(invalidated(p,[{t:120,c:99},{t:180,c:99}]),true);assert.equal(invalidated({...p,side:'SHORT'},[{t:120,c:100},{t:180,c:100}]),true)});
