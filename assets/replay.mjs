@@ -11,6 +11,24 @@ export function historicalExit(p,bar,spread,gap=false){const d=dir(p.side),facto
  if(stop)return paperExit(p,d===1?Math.min(o,p.stop):Math.max(o,p.stop),'STOP',now);
  if(target)return paperExit(p,p.target,'TARGET',now);
  if(now>=p.deadline)return paperExit(p,close,'TIME',now);return null;}
+// Paired exit comparison: same already executed entry/quantity, no new entries.
+// Only invalidation exits are counterfactual; unresolved paths are excluded from paired totals.
+export function compareInvalidation(trades,minute,spread,end){
+ const index=new Map(minute.map((b,i)=>[b.t,i]));let pairs=[],unresolved=0;
+ for(const original of trades.filter(t=>t.reason==='INVALIDATION')){
+  let i=index.get(original.closed),alt=null;
+  if(i===undefined){unresolved++;continue;}
+  const position={...original,pendingInvalidation:false,status:'OPEN'};
+  for(;i<minute.length&&minute[i].t<end;i++){
+   const bar=minute[i];const gap=i>0&&minute[i-1].t+60!==bar.t;
+   alt=historicalExit(position,bar,spread,gap);if(alt)break;
+  }
+  if(!alt){unresolved++;continue;}
+  pairs.push({symbol:original.symbol,side:original.side,strategy:original.strategy,opened:original.opened,originalClosed:original.closed,originalPnl:original.pnl,alternativeClosed:alt.closed,alternativePnl:alt.pnl,alternativeReason:alt.reason,delta:alt.pnl-original.pnl});
+ }
+ const originalNet=pairs.reduce((a,t)=>a+t.originalPnl,0),alternativeNet=pairs.reduce((a,t)=>a+t.alternativePnl,0);
+ return {invalidations:trades.filter(t=>t.reason==='INVALIDATION').length,matched:pairs.length,unresolved,originalNet,alternativeNet,delta:alternativeNet-originalNet,improved:pairs.filter(t=>t.delta>1e-8).length,worse:pairs.filter(t=>t.delta< -1e-8).length,pairs};
+}
 export function replaySeries(symbol,series,cfg,{start,end,btcSeries=[],onProgress=()=>{}}){const minute=series['1m'],spread=cfg.replaySpread??Math.min(cfg.maxSpread/2,.05),names=['Combined',...STRATEGIES],tracks=Object.fromEntries(names.map(name=>[name,{trades:[],p:null,equity:cfg.capital,day:null,dayNet:0,dayStart:cfg.capital,blocked:0,used:new Set()}]));
  let cursors=Object.fromEntries(Object.keys(TF).map(tf=>[tf,0])),bc=0,blocks={},count=0;const splitAt=start+(end-start)*.7;
  for(let i=1;i<minute.length;i++){const bar=minute[i],now=bar.t+60;if(bar.t<start)continue;if(bar.t>=end)break;const next=minute[i+1],day=Math.floor(bar.t/86400),closed=new Set();
@@ -27,4 +45,4 @@ export function replaySeries(symbol,series,cfg,{start,end,btcSeries=[],onProgres
   if(count%1000===0)onProgress('Replay '+Math.min(100,Math.round((now-start)/(end-start)*100))+'%');
  }
  const summaries=names.map(name=>{let t=tracks[name],split=t.trades.filter(x=>x.opened>=splitAt),first=t.trades.filter(x=>x.opened<splitAt);return {name,trades:t.trades.length,...metrics(t.trades),firstTrades:first.length,firstNet:metrics(first).net,lastTrades:split.length,lastNet:metrics(split).net,lastPF:metrics(split).pf,openExcluded:!!t.p,dayBlocks:t.blocked};});
- const t=tracks.Combined;const folds=Array.from({length:3},(_,i)=>{const from=start+(end-start)*i/3,to=start+(end-start)*(i+1)/3;let trades=t.trades.filter(x=>x.opened>=from&&x.closed<=to);return {from,to,trades:trades.length,...metrics(trades)};});return {folds,independentTrades:Object.fromEntries(names.map(n=>[n,tracks[n].trades])),trades:t.trades,...metrics(t.trades),from:Math.max(start,minute.find(x=>x.t>=start)?.t??start),to:minute.at(-1)?.t,openExcluded:!!t.p,split:t.trades.filter(x=>x.opened>=splitAt),coverage:minute.filter(x=>x.t>=start&&x.t<end).length/((end-start)/60),strategies:summaries,blocks:Object.entries(blocks).sort((a,b)=>b[1]-a[1]),evaluations:count,btcCoverage:symbol==='BTCUSD'?'Not required':btcSeries.length?'Available (gaps checked)':'Unavailable',spread};}
+ const t=tracks.Combined;const folds=Array.from({length:3},(_,i)=>{const from=start+(end-start)*i/3,to=start+(end-start)*(i+1)/3;let trades=t.trades.filter(x=>x.opened>=from&&x.closed<=to);return {from,to,trades:trades.length,...metrics(trades)};});return {invalidationComparison:compareInvalidation(t.trades,minute,spread,end),folds,independentTrades:Object.fromEntries(names.map(n=>[n,tracks[n].trades])),trades:t.trades,...metrics(t.trades),from:Math.max(start,minute.find(x=>x.t>=start)?.t??start),to:minute.at(-1)?.t,openExcluded:!!t.p,split:t.trades.filter(x=>x.opened>=splitAt),coverage:minute.filter(x=>x.t>=start&&x.t<end).length/((end-start)/60),strategies:summaries,blocks:Object.entries(blocks).sort((a,b)=>b[1]-a[1]),evaluations:count,btcCoverage:symbol==='BTCUSD'?'Not required':btcSeries.length?'Available (gaps checked)':'Unavailable',spread};}
